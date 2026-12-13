@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>8WO5_modular - FeschLab3D Macro</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: #8c8c8c; color: #f0ece5; display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 10px 18px; display: flex; align-items: baseline; gap: 10px;
+    background: rgba(20,18,16,.85); border-bottom: 1px solid rgba(0,0,0,.25); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  header .appli { color: #d98a52; font-weight: 800; }
+  header { flex-wrap: wrap; row-gap: 6px; }
+  header .accueil { align-self: center; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 9px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; color: #f0ece5; font-size: 13px; font-weight: 700; text-decoration: none; }
+  header .accueil:hover { background: rgba(255,255,255,.12); }
+  header .accueil svg { width: 15px; height: 15px; flex: 0 0 auto; }
+  header .accueil .fleche { opacity: .7; }
+  @media (max-width: 560px) { header .accueil .fleche { display: none; } header .accueil { padding: 4px 8px; } }
+  #stage { position: relative; flex: 1; min-height: 0; }
+  #stage canvas { display: block; }
+  #panel { position: absolute; top: 12px; right: 12px; width: 260px;
+    max-height: calc(100% - 24px); display: flex; flex-direction: column;
+    background: rgba(20,18,16,.88); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; padding: 10px 12px; }
+  .sec { font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: #cfc7bb; margin: 4px 0 6px; }
+  #reps { display: flex; flex-direction: column; gap: 6px; }
+  .repbtn { text-align: left; background: rgba(255,255,255,.10); color: #f0ece5;
+    border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 7px 10px;
+    font-size: 13px; font-weight: 600; cursor: pointer; }
+  .repbtn:hover { background: rgba(255,255,255,.18); }
+  .repbtn.on { background: #c46f3d; border-color: #d98a52; color: #fff; }
+  #chainsWrap { margin-top: 10px; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  .fam { margin-top: 8px; }
+  .famhead { display: flex; align-items: center; gap: 7px; font-size: 12px;
+    font-weight: 700; color: #e6ded2; padding: 3px 0; cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,.10); }
+  .famhead .cnt { color: #8a93a0; font-weight: 500; }
+  label.chain { display: flex; align-items: center; gap: 7px; font-size: 12px;
+    padding: 2px 0 2px 6px; cursor: pointer; color: #d8d2c8; }
+  /* La pastille de couleur d'un type d'interaction — la MÊME que celle du bâtonnet
+     dans le modèle, prise dans `SPEC.interaction_style`. Sans elle, six cases de
+     libellés ne disent pas lequel est le trait bleu qu'on voit à l'écran. */
+  .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px;
+    border: 1px solid rgba(255,255,255,.25); flex: none; }
+  .interhint { font-size: 11px; line-height: 1.35; color: #9aa3b0;
+    padding: 0 0 4px 6px; }
+  #panel input { accent-color: #d98a52; }
+  #allbtns { display: flex; gap: 6px; margin-top: 8px; }
+  #allbtns button { flex: 1; background: rgba(255,255,255,.10); color: #e6ded2;
+    border: 1px solid rgba(255,255,255,.18); border-radius: 7px; padding: 5px;
+    font-size: 12px; cursor: pointer; }
+  #stage .replier { position: absolute; top: 6px; right: 8px; z-index: 1;
+    background: rgba(255,255,255,.10); color: #e6ded2; border: 1px solid rgba(255,255,255,.18);
+    border-radius: 7px; padding: 2px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  #stage .replier:hover { background: rgba(255,255,255,.18); }
+  #stage > .replie { width: auto; min-width: 0; padding: 0; border: none; background: none; }
+  #stage > .replie > :not(.replier) { display: none; }
+  #stage > .replie > .replier { position: static; padding: 7px 12px; font-size: 13px;
+    background: rgba(20,18,16,.88); border-color: rgba(255,255,255,.22); border-radius: 10px; }
+  #controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 9px 18px; background: rgba(20,18,16,.9); border-top: 1px solid rgba(0,0,0,.25); }
+  #controls .grp { display: flex; align-items: center; gap: 8px; }
+  #controls label { font-size: 13px; color: #e6ded2; }
+  #controls input[type=range] { width: 120px; accent-color: #d98a52; }
+  #controls button { background: rgba(255,255,255,.12); color: #f0ece5;
+    border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px 12px;
+    font-size: 13px; font-weight: 600; cursor: pointer; }
+  #controls button:hover { background: rgba(255,255,255,.2); }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; color: #efe8dd; font-size: 15px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./three/three.module.js",
+  "three/addons/": "./three/addons/"
+}}
+</script>
+</head>
+<body>
+<header><a class="accueil" href="https://feschlab3d.com/" title="Retour à l’accueil de FeschLab3D" aria-label="Retour à l’accueil de FeschLab3D"><span class="fleche" aria-hidden="true">←</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 1.6l5.2 1.9v4.2c0 3.3-2.2 5.8-5.2 6.8-3-1-5.2-3.5-5.2-6.8V3.5z"/><path d="M8 5.1l2 1.15v2.3L8 9.7l-2-1.15v-2.3z"/></svg></a><h1>8WO5_modular</h1><span class="appli">FeschLab3D Macro</span></header>
+<div id="stage">
+  <div id="panel">
+    <div class="sec">Représentation</div>
+    <div id="reps"></div>
+    <!-- AVANT les chaînes, et ce n'est pas un détail de goût : `#chainsWrap` porte
+         `overflow-y: auto` dans une colonne flex, donc toute section placée APRÈS lui se
+         fait écraser quand la liste des chaînes est longue. Les interactions sont en
+         outre globales comme les représentations, pas propres à une chaîne. -->
+    <div class="sec" id="interSec" hidden style="margin-top:12px;">Interactions</div>
+    <div id="interactions"></div>
+    <div class="sec" style="margin-top:12px;">Chaînes</div>
+    <div id="allbtns">
+      <button id="showAll">Tout afficher</button>
+      <button id="hideAll">Tout masquer</button>
+    </div>
+    <div id="chainsWrap"></div>
+    <button type="button" class="replier" aria-expanded="true" title="Replier le panneau">Replier ▴</button>
+  </div>
+  <div id="loading">Chargement du modèle…</div>
+</div>
+<script>
+// Le panneau se replie (`_BOUTON_REPLIER`, github_publish_web.py) : au clic, et à l'ouverture
+// quand, ouvert, il passerait le milieu de la scène, où le modèle est cadré (un téléphone). La
+// règle suit le contenu qui arrive — les calques s'écrivent au chargement du modèle, et leurs
+// libellés élargissent un panneau sans largeur fixe — tant que personne n'a touché au panneau.
+(function () {
+  var bouton = document.querySelector('#stage .replier');
+  var panneau = bouton.parentElement;
+  function poser(replie) {
+    var texte = replie ? '☰ Calques' : 'Replier ▴';
+    panneau.classList.toggle('replie', replie);
+    bouton.setAttribute('aria-expanded', replie ? 'false' : 'true');
+    bouton.title = replie ? 'Déplier le panneau' : 'Replier le panneau';
+    // Le texte ne se réécrit que s'il change : réécrit, il serait un changement du contenu
+    // observé ci-dessous, qui relancerait la règle sans fin.
+    if (bouton.textContent !== texte) bouton.textContent = texte;
+  }
+  function regle() {
+    panneau.classList.remove('replie');            // la place qu'il prendrait, OUVERT
+    var scene = panneau.parentElement.getBoundingClientRect();
+    poser(panneau.getBoundingClientRect().left < scene.left + scene.width / 2);
+  }
+  var suivi = new MutationObserver(regle);
+  function lacher() { suivi.disconnect(); }
+  panneau.addEventListener('pointerdown', lacher);
+  panneau.addEventListener('keydown', lacher);
+  bouton.addEventListener('click', function () {
+    lacher(); poser(!panneau.classList.contains('replie'));
+  });
+  regle();
+  suivi.observe(panneau, { childList: true, subtree: true });
+})();
+</script>
+<div id="controls">
+  <div class="grp"><input type="checkbox" id="rot" checked>
+    <label for="rot">Autorotation</label></div>
+  <div class="grp"><label for="speed">Vitesse</label>
+    <input type="range" id="speed" min="0" max="60" value="15"></div>
+  <div class="grp"><label for="opacity">Opacité surfaces</label>
+    <input type="range" id="opacity" min="10" max="100" value="100"></div>
+  <div class="grp"><button id="reset">Recadrer la vue</button></div>
+</div>
+<script>
+(function () {
+  var seen = [];
+  function show(kind, msg) {
+    if (seen.indexOf(kind + msg) >= 0) return;
+    seen.push(kind + msg);
+    var el = document.getElementById('loading');
+    if (!el) return;
+    // Du TEXTE, jamais du HTML : un message peut porter ce que le modèle a écrit (l'adresse
+    // d'une texture), et du balisage posé là irait chercher ce qu'il nomme.
+    var titre = document.createElement('b');
+    titre.textContent = 'Erreur détectée';
+    el.style.flexDirection = 'column';
+    el.replaceChildren(titre);
+    seen.forEach(function (m) {
+      var ligne = document.createElement('div'); ligne.textContent = m; el.appendChild(ligne);
+    });
+  }
+  window.addEventListener('error', function (e) {
+    if (e && e.target && (e.target.src || e.target.href))
+      show('ressource ✗ ', (e.target.src || e.target.href));
+    else if (e && e.message)
+      show('JS ✗ ', e.message + (e.filename ? ' @ ' + e.filename.replace(/^.*\//, '') + ':' + e.lineno : ''));
+    else show('événement ✗ ', (e && e.type) || 'inconnu');
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason; show('promesse ✗ ', (r && (r.message || r.stack)) || String(r));
+  });
+})();
+</script>
+<script type="application/json" id="donnees">{"modele": "https://pub-45a4e359fe9c43b3bd9295fe9a083f77.r2.dev/feschlab3d-8wo5/8WO5_modular.glb", "spec": {"chains": [{"key": "protein~0", "family": "protein", "chain": "0", "label": "0 · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~1", "family": "protein", "chain": "1", "label": "1 · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~2", "family": "protein", "chain": "2", "label": "2 · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~3", "family": "protein", "chain": "3", "label": "3 · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~4", "family": "protein", "chain": "4", "label": "4 · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~5", "family": "protein", "chain": "5", "label": "5 · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~6", "family": "protein", "chain": "6", "label": "6 · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~7", "family": "protein", "chain": "7", "label": "7 · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~8", "family": "protein", "chain": "8", "label": "8 · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~9", "family": "protein", "chain": "9", "label": "9 · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A", "family": "protein", "chain": "A", "label": "A · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A0", "family": "protein", "chain": "A0", "label": "A0 · Flagellar basal body rod protein FlgB", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A1", "family": "protein", "chain": "A1", "label": "A1 · Flagellar hook-basal body complex protein FliE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A2", "family": "protein", "chain": "A2", "label": "A2 · Flagellar hook-basal body complex protein FliE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A3", "family": "protein", "chain": "A3", "label": "A3 · Flagellar hook-basal body complex protein FliE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A4", "family": "protein", "chain": "A4", "label": "A4 · Flagellar hook-basal body complex protein FliE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A5", "family": "protein", "chain": "A5", "label": "A5 · Flagellar hook-basal body complex protein FliE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A6", "family": "protein", "chain": "A6", "label": "A6 · Flagellar basal body rod protein FlgB", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A7", "family": "protein", "chain": "A7", "label": "A7 · Flagellar basal body rod protein FlgB", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A8", "family": "protein", "chain": "A8", "label": "A8 · Flagellar basal body rod protein FlgB", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~A9", "family": "protein", "chain": "A9", "label": "A9 · Flagellar basal body rod protein FlgB", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AA", "family": "protein", "chain": "AA", "label": "AA · Flagellar basal-body rod protein FlgF", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AB", "family": "protein", "chain": "AB", "label": "AB · Flagellar basal-body rod protein FlgF", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AC", "family": "protein", "chain": "AC", "label": "AC · Flagellar basal-body rod protein FlgF", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AD", "family": "protein", "chain": "AD", "label": "AD · Flagellar basal-body rod protein FlgF", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AE", "family": "protein", "chain": "AE", "label": "AE · Flagellar basal-body rod protein FlgF", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AF", "family": "protein", "chain": "AF", "label": "AF · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AG", "family": "protein", "chain": "AG", "label": "AG · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AH", "family": "protein", "chain": "AH", "label": "AH · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AI", "family": "protein", "chain": "AI", "label": "AI · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AJ", "family": "protein", "chain": "AJ", "label": "AJ · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AK", "family": "protein", "chain": "AK", "label": "AK · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AL", "family": "protein", "chain": "AL", "label": "AL · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AM", "family": "protein", "chain": "AM", "label": "AM · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AN", "family": "protein", "chain": "AN", "label": "AN · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AO", "family": "protein", "chain": "AO", "label": "AO · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AP", "family": "protein", "chain": "AP", "label": "AP · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AQ", "family": "protein", "chain": "AQ", "label": "AQ · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AR", "family": "protein", "chain": "AR", "label": "AR · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AS", "family": "protein", "chain": "AS", "label": "AS · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AT", "family": "protein", "chain": "AT", "label": "AT · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AU", "family": "protein", "chain": "AU", "label": "AU · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AV", "family": "protein", "chain": "AV", "label": "AV · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AW", "family": "protein", "chain": "AW", "label": "AW · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AX", "family": "protein", "chain": "AX", "label": "AX · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AY", "family": "protein", "chain": "AY", "label": "AY · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~AZ", "family": "protein", "chain": "AZ", "label": "AZ · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Aa", "family": "protein", "chain": "Aa", "label": "Aa · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ab", "family": "protein", "chain": "Ab", "label": "Ab · Flagellar biosynthetic protein FliQ", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ac", "family": "protein", "chain": "Ac", "label": "Ac · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ad", "family": "protein", "chain": "Ad", "label": "Ad · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ae", "family": "protein", "chain": "Ae", "label": "Ae · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Af", "family": "protein", "chain": "Af", "label": "Af · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ag", "family": "protein", "chain": "Ag", "label": "Ag · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ah", "family": "protein", "chain": "Ah", "label": "Ah · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ai", "family": "protein", "chain": "Ai", "label": "Ai · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Aj", "family": "protein", "chain": "Aj", "label": "Aj · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ak", "family": "protein", "chain": "Ak", "label": "Ak · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Al", "family": "protein", "chain": "Al", "label": "Al · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Am", "family": "protein", "chain": "Am", "label": "Am · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~An", "family": "protein", "chain": "An", "label": "An · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ao", "family": "protein", "chain": "Ao", "label": "Ao · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ap", "family": "protein", "chain": "Ap", "label": "Ap · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Aq", "family": "protein", "chain": "Aq", "label": "Aq · Flagellar biosynthetic protein FliQ", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ar", "family": "protein", "chain": "Ar", "label": "Ar · Flagellar biosynthetic protein FliQ", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~As", "family": "protein", "chain": "As", "label": "As · Flagellar biosynthetic protein FliQ", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~At", "family": "protein", "chain": "At", "label": "At · Flagellar biosynthetic protein FliR", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Au", "family": "protein", "chain": "Au", "label": "Au · Flagellar biosynthetic protein FliP", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Av", "family": "protein", "chain": "Av", "label": "Av · Flagellar biosynthetic protein FliP", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Aw", "family": "protein", "chain": "Aw", "label": "Aw · Flagellar biosynthetic protein FliP", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ax", "family": "protein", "chain": "Ax", "label": "Ax · Flagellar biosynthetic protein FliP", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ay", "family": "protein", "chain": "Ay", "label": "Ay · Flagellar biosynthetic protein FliP", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Az", "family": "protein", "chain": "Az", "label": "Az · Flagellar hook-basal body complex protein FliE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B", "family": "protein", "chain": "B", "label": "B · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B0", "family": "protein", "chain": "B0", "label": "B0 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B1", "family": "protein", "chain": "B1", "label": "B1 · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B2", "family": "protein", "chain": "B2", "label": "B2 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B3", "family": "protein", "chain": "B3", "label": "B3 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B4", "family": "protein", "chain": "B4", "label": "B4 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B5", "family": "protein", "chain": "B5", "label": "B5 · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B6", "family": "protein", "chain": "B6", "label": "B6 · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B7", "family": "protein", "chain": "B7", "label": "B7 · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B8", "family": "protein", "chain": "B8", "label": "B8 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~B9", "family": "protein", "chain": "B9", "label": "B9 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BA", "family": "protein", "chain": "BA", "label": "BA · Flagellar basal-body rod protein FlgC", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BB", "family": "protein", "chain": "BB", "label": "BB · Flagellar basal-body rod protein FlgC", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BC", "family": "protein", "chain": "BC", "label": "BC · Flagellar basal-body rod protein FlgC", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BD", "family": "protein", "chain": "BD", "label": "BD · Flagellar basal-body rod protein FlgC", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BE", "family": "protein", "chain": "BE", "label": "BE · Flagellar basal-body rod protein FlgC", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BF", "family": "protein", "chain": "BF", "label": "BF · Flagellar basal-body rod protein FlgC", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BG", "family": "protein", "chain": "BG", "label": "BG · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BH", "family": "protein", "chain": "BH", "label": "BH · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BI", "family": "protein", "chain": "BI", "label": "BI · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BJ", "family": "protein", "chain": "BJ", "label": "BJ · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BK", "family": "protein", "chain": "BK", "label": "BK · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BL", "family": "protein", "chain": "BL", "label": "BL · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BM", "family": "protein", "chain": "BM", "label": "BM · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BN", "family": "protein", "chain": "BN", "label": "BN · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BO", "family": "protein", "chain": "BO", "label": "BO · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BP", "family": "protein", "chain": "BP", "label": "BP · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BQ", "family": "protein", "chain": "BQ", "label": "BQ · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BR", "family": "protein", "chain": "BR", "label": "BR · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BS", "family": "protein", "chain": "BS", "label": "BS · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BT", "family": "protein", "chain": "BT", "label": "BT · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BU", "family": "protein", "chain": "BU", "label": "BU · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BV", "family": "protein", "chain": "BV", "label": "BV · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BW", "family": "protein", "chain": "BW", "label": "BW · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BX", "family": "protein", "chain": "BX", "label": "BX · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BY", "family": "protein", "chain": "BY", "label": "BY · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~BZ", "family": "protein", "chain": "BZ", "label": "BZ · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ba", "family": "protein", "chain": "Ba", "label": "Ba · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bb", "family": "protein", "chain": "Bb", "label": "Bb · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bc", "family": "protein", "chain": "Bc", "label": "Bc · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bd", "family": "protein", "chain": "Bd", "label": "Bd · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Be", "family": "protein", "chain": "Be", "label": "Be · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bf", "family": "protein", "chain": "Bf", "label": "Bf · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bg", "family": "protein", "chain": "Bg", "label": "Bg · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bh", "family": "protein", "chain": "Bh", "label": "Bh · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bi", "family": "protein", "chain": "Bi", "label": "Bi · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bj", "family": "protein", "chain": "Bj", "label": "Bj · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bk", "family": "protein", "chain": "Bk", "label": "Bk · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bl", "family": "protein", "chain": "Bl", "label": "Bl · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bm", "family": "protein", "chain": "Bm", "label": "Bm · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bn", "family": "protein", "chain": "Bn", "label": "Bn · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bo", "family": "protein", "chain": "Bo", "label": "Bo · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bp", "family": "protein", "chain": "Bp", "label": "Bp · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bq", "family": "protein", "chain": "Bq", "label": "Bq · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Br", "family": "protein", "chain": "Br", "label": "Br · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bs", "family": "protein", "chain": "Bs", "label": "Bs · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bt", "family": "protein", "chain": "Bt", "label": "Bt · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bu", "family": "protein", "chain": "Bu", "label": "Bu · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bv", "family": "protein", "chain": "Bv", "label": "Bv · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bw", "family": "protein", "chain": "Bw", "label": "Bw · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bx", "family": "protein", "chain": "Bx", "label": "Bx · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~By", "family": "protein", "chain": "By", "label": "By · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Bz", "family": "protein", "chain": "Bz", "label": "Bz · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C", "family": "protein", "chain": "C", "label": "C · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C0", "family": "protein", "chain": "C0", "label": "C0 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C1", "family": "protein", "chain": "C1", "label": "C1 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C2", "family": "protein", "chain": "C2", "label": "C2 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C3", "family": "protein", "chain": "C3", "label": "C3 · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C4", "family": "protein", "chain": "C4", "label": "C4 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C5", "family": "protein", "chain": "C5", "label": "C5 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C6", "family": "protein", "chain": "C6", "label": "C6 · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C7", "family": "protein", "chain": "C7", "label": "C7 · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C8", "family": "protein", "chain": "C8", "label": "C8 · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~C9", "family": "protein", "chain": "C9", "label": "C9 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CA", "family": "protein", "chain": "CA", "label": "CA · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CB", "family": "protein", "chain": "CB", "label": "CB · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CC", "family": "protein", "chain": "CC", "label": "CC · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CD", "family": "protein", "chain": "CD", "label": "CD · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CE", "family": "protein", "chain": "CE", "label": "CE · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CF", "family": "protein", "chain": "CF", "label": "CF · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CG", "family": "protein", "chain": "CG", "label": "CG · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CH", "family": "protein", "chain": "CH", "label": "CH · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CI", "family": "protein", "chain": "CI", "label": "CI · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CJ", "family": "protein", "chain": "CJ", "label": "CJ · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CK", "family": "protein", "chain": "CK", "label": "CK · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CL", "family": "protein", "chain": "CL", "label": "CL · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CM", "family": "protein", "chain": "CM", "label": "CM · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CN", "family": "protein", "chain": "CN", "label": "CN · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CO", "family": "protein", "chain": "CO", "label": "CO · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CP", "family": "protein", "chain": "CP", "label": "CP · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CQ", "family": "protein", "chain": "CQ", "label": "CQ · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CR", "family": "protein", "chain": "CR", "label": "CR · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CS", "family": "protein", "chain": "CS", "label": "CS · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CT", "family": "protein", "chain": "CT", "label": "CT · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CU", "family": "protein", "chain": "CU", "label": "CU · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CV", "family": "protein", "chain": "CV", "label": "CV · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CW", "family": "protein", "chain": "CW", "label": "CW · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CX", "family": "protein", "chain": "CX", "label": "CX · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CY", "family": "protein", "chain": "CY", "label": "CY · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~CZ", "family": "protein", "chain": "CZ", "label": "CZ · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ca", "family": "protein", "chain": "Ca", "label": "Ca · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cb", "family": "protein", "chain": "Cb", "label": "Cb · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cc", "family": "protein", "chain": "Cc", "label": "Cc · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cd", "family": "protein", "chain": "Cd", "label": "Cd · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ce", "family": "protein", "chain": "Ce", "label": "Ce · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cf", "family": "protein", "chain": "Cf", "label": "Cf · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cg", "family": "protein", "chain": "Cg", "label": "Cg · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ch", "family": "protein", "chain": "Ch", "label": "Ch · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ci", "family": "protein", "chain": "Ci", "label": "Ci · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cj", "family": "protein", "chain": "Cj", "label": "Cj · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ck", "family": "protein", "chain": "Ck", "label": "Ck · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cl", "family": "protein", "chain": "Cl", "label": "Cl · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cm", "family": "protein", "chain": "Cm", "label": "Cm · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cn", "family": "protein", "chain": "Cn", "label": "Cn · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Co", "family": "protein", "chain": "Co", "label": "Co · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cp", "family": "protein", "chain": "Cp", "label": "Cp · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cq", "family": "protein", "chain": "Cq", "label": "Cq · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cr", "family": "protein", "chain": "Cr", "label": "Cr · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cs", "family": "protein", "chain": "Cs", "label": "Cs · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ct", "family": "protein", "chain": "Ct", "label": "Ct · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cu", "family": "protein", "chain": "Cu", "label": "Cu · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cv", "family": "protein", "chain": "Cv", "label": "Cv · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cw", "family": "protein", "chain": "Cw", "label": "Cw · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cx", "family": "protein", "chain": "Cx", "label": "Cx · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cy", "family": "protein", "chain": "Cy", "label": "Cy · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Cz", "family": "protein", "chain": "Cz", "label": "Cz · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D", "family": "protein", "chain": "D", "label": "D · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D0", "family": "protein", "chain": "D0", "label": "D0 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D1", "family": "protein", "chain": "D1", "label": "D1 · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D2", "family": "protein", "chain": "D2", "label": "D2 · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D3", "family": "protein", "chain": "D3", "label": "D3 · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D4", "family": "protein", "chain": "D4", "label": "D4 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D5", "family": "protein", "chain": "D5", "label": "D5 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D6", "family": "protein", "chain": "D6", "label": "D6 · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D7", "family": "protein", "chain": "D7", "label": "D7 · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D8", "family": "protein", "chain": "D8", "label": "D8 · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~D9", "family": "protein", "chain": "D9", "label": "D9 · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DA", "family": "protein", "chain": "DA", "label": "DA · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DB", "family": "protein", "chain": "DB", "label": "DB · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DC", "family": "protein", "chain": "DC", "label": "DC · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DD", "family": "protein", "chain": "DD", "label": "DD · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DE", "family": "protein", "chain": "DE", "label": "DE · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DF", "family": "protein", "chain": "DF", "label": "DF · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DG", "family": "protein", "chain": "DG", "label": "DG · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DH", "family": "protein", "chain": "DH", "label": "DH · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DI", "family": "protein", "chain": "DI", "label": "DI · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DJ", "family": "protein", "chain": "DJ", "label": "DJ · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DK", "family": "protein", "chain": "DK", "label": "DK · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DL", "family": "protein", "chain": "DL", "label": "DL · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DM", "family": "protein", "chain": "DM", "label": "DM · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DN", "family": "protein", "chain": "DN", "label": "DN · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DO", "family": "protein", "chain": "DO", "label": "DO · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DP", "family": "protein", "chain": "DP", "label": "DP · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DQ", "family": "protein", "chain": "DQ", "label": "DQ · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DR", "family": "protein", "chain": "DR", "label": "DR · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DS", "family": "protein", "chain": "DS", "label": "DS · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DT", "family": "protein", "chain": "DT", "label": "DT · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DU", "family": "protein", "chain": "DU", "label": "DU · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DV", "family": "protein", "chain": "DV", "label": "DV · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DW", "family": "protein", "chain": "DW", "label": "DW · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DX", "family": "protein", "chain": "DX", "label": "DX · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DY", "family": "protein", "chain": "DY", "label": "DY · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~DZ", "family": "protein", "chain": "DZ", "label": "DZ · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Da", "family": "protein", "chain": "Da", "label": "Da · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Db", "family": "protein", "chain": "Db", "label": "Db · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dc", "family": "protein", "chain": "Dc", "label": "Dc · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dd", "family": "protein", "chain": "Dd", "label": "Dd · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~De", "family": "protein", "chain": "De", "label": "De · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Df", "family": "protein", "chain": "Df", "label": "Df · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dg", "family": "protein", "chain": "Dg", "label": "Dg · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dh", "family": "protein", "chain": "Dh", "label": "Dh · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Di", "family": "protein", "chain": "Di", "label": "Di · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dj", "family": "protein", "chain": "Dj", "label": "Dj · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dk", "family": "protein", "chain": "Dk", "label": "Dk · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dl", "family": "protein", "chain": "Dl", "label": "Dl · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dm", "family": "protein", "chain": "Dm", "label": "Dm · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dn", "family": "protein", "chain": "Dn", "label": "Dn · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Do", "family": "protein", "chain": "Do", "label": "Do · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dp", "family": "protein", "chain": "Dp", "label": "Dp · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dq", "family": "protein", "chain": "Dq", "label": "Dq · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dr", "family": "protein", "chain": "Dr", "label": "Dr · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ds", "family": "protein", "chain": "Ds", "label": "Ds · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dt", "family": "protein", "chain": "Dt", "label": "Dt · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Du", "family": "protein", "chain": "Du", "label": "Du · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dv", "family": "protein", "chain": "Dv", "label": "Dv · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dw", "family": "protein", "chain": "Dw", "label": "Dw · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dx", "family": "protein", "chain": "Dx", "label": "Dx · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dy", "family": "protein", "chain": "Dy", "label": "Dy · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Dz", "family": "protein", "chain": "Dz", "label": "Dz · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~E", "family": "protein", "chain": "E", "label": "E · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EA", "family": "protein", "chain": "EA", "label": "EA · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EB", "family": "protein", "chain": "EB", "label": "EB · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EC", "family": "protein", "chain": "EC", "label": "EC · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ED", "family": "protein", "chain": "ED", "label": "ED · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EE", "family": "protein", "chain": "EE", "label": "EE · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EF", "family": "protein", "chain": "EF", "label": "EF · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EG", "family": "protein", "chain": "EG", "label": "EG · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EH", "family": "protein", "chain": "EH", "label": "EH · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EI", "family": "protein", "chain": "EI", "label": "EI · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EJ", "family": "protein", "chain": "EJ", "label": "EJ · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EK", "family": "protein", "chain": "EK", "label": "EK · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EL", "family": "protein", "chain": "EL", "label": "EL · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EM", "family": "protein", "chain": "EM", "label": "EM · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EN", "family": "protein", "chain": "EN", "label": "EN · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EO", "family": "protein", "chain": "EO", "label": "EO · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EP", "family": "protein", "chain": "EP", "label": "EP · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EQ", "family": "protein", "chain": "EQ", "label": "EQ · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ER", "family": "protein", "chain": "ER", "label": "ER · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ES", "family": "protein", "chain": "ES", "label": "ES · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ET", "family": "protein", "chain": "ET", "label": "ET · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EU", "family": "protein", "chain": "EU", "label": "EU · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EV", "family": "protein", "chain": "EV", "label": "EV · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EW", "family": "protein", "chain": "EW", "label": "EW · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EX", "family": "protein", "chain": "EX", "label": "EX · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EY", "family": "protein", "chain": "EY", "label": "EY · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~EZ", "family": "protein", "chain": "EZ", "label": "EZ · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ea", "family": "protein", "chain": "Ea", "label": "Ea · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Eb", "family": "protein", "chain": "Eb", "label": "Eb · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ec", "family": "protein", "chain": "Ec", "label": "Ec · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ed", "family": "protein", "chain": "Ed", "label": "Ed · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ee", "family": "protein", "chain": "Ee", "label": "Ee · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ef", "family": "protein", "chain": "Ef", "label": "Ef · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Eg", "family": "protein", "chain": "Eg", "label": "Eg · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Eh", "family": "protein", "chain": "Eh", "label": "Eh · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ei", "family": "protein", "chain": "Ei", "label": "Ei · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ej", "family": "protein", "chain": "Ej", "label": "Ej · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ek", "family": "protein", "chain": "Ek", "label": "Ek · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~El", "family": "protein", "chain": "El", "label": "El · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Em", "family": "protein", "chain": "Em", "label": "Em · Flagellar motor switch protein FliG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~En", "family": "protein", "chain": "En", "label": "En · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Eo", "family": "protein", "chain": "Eo", "label": "Eo · Flagellar motor switch protein FliM", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ep", "family": "protein", "chain": "Ep", "label": "Ep · Flagellar motor switch protein FliN", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~F", "family": "protein", "chain": "F", "label": "F · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~G", "family": "protein", "chain": "G", "label": "G · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~H", "family": "protein", "chain": "H", "label": "H · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~I", "family": "protein", "chain": "I", "label": "I · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~J", "family": "protein", "chain": "J", "label": "J · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~K", "family": "protein", "chain": "K", "label": "K · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~L", "family": "protein", "chain": "L", "label": "L · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~M", "family": "protein", "chain": "M", "label": "M · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~N", "family": "protein", "chain": "N", "label": "N · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~O", "family": "protein", "chain": "O", "label": "O · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~P", "family": "protein", "chain": "P", "label": "P · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Q", "family": "protein", "chain": "Q", "label": "Q · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~R", "family": "protein", "chain": "R", "label": "R · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~S", "family": "protein", "chain": "S", "label": "S · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~T", "family": "protein", "chain": "T", "label": "T · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~U", "family": "protein", "chain": "U", "label": "U · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~UI", "family": "protein", "chain": "UI", "label": "UI · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~UJ", "family": "protein", "chain": "UJ", "label": "UJ · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~UK", "family": "protein", "chain": "UK", "label": "UK · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~UL", "family": "protein", "chain": "UL", "label": "UL · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~UM", "family": "protein", "chain": "UM", "label": "UM · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~UN", "family": "protein", "chain": "UN", "label": "UN · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~UO", "family": "protein", "chain": "UO", "label": "UO · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~UP", "family": "protein", "chain": "UP", "label": "UP · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~V", "family": "protein", "chain": "V", "label": "V · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~W", "family": "protein", "chain": "W", "label": "W · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WA", "family": "protein", "chain": "WA", "label": "WA · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WB", "family": "protein", "chain": "WB", "label": "WB · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WC", "family": "protein", "chain": "WC", "label": "WC · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WD", "family": "protein", "chain": "WD", "label": "WD · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WE", "family": "protein", "chain": "WE", "label": "WE · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WF", "family": "protein", "chain": "WF", "label": "WF · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WG", "family": "protein", "chain": "WG", "label": "WG · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WH", "family": "protein", "chain": "WH", "label": "WH · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WI", "family": "protein", "chain": "WI", "label": "WI · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WJ", "family": "protein", "chain": "WJ", "label": "WJ · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WK", "family": "protein", "chain": "WK", "label": "WK · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WL", "family": "protein", "chain": "WL", "label": "WL · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WM", "family": "protein", "chain": "WM", "label": "WM · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WN", "family": "protein", "chain": "WN", "label": "WN · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WO", "family": "protein", "chain": "WO", "label": "WO · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WP", "family": "protein", "chain": "WP", "label": "WP · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WQ", "family": "protein", "chain": "WQ", "label": "WQ · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WR", "family": "protein", "chain": "WR", "label": "WR · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WS", "family": "protein", "chain": "WS", "label": "WS · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WT", "family": "protein", "chain": "WT", "label": "WT · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WU", "family": "protein", "chain": "WU", "label": "WU · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WV", "family": "protein", "chain": "WV", "label": "WV · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~WW", "family": "protein", "chain": "WW", "label": "WW · Flagellar M-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~X", "family": "protein", "chain": "X", "label": "X · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Y", "family": "protein", "chain": "Y", "label": "Y · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Z", "family": "protein", "chain": "Z", "label": "Z · Flagellar L-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZA", "family": "protein", "chain": "ZA", "label": "ZA · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZB", "family": "protein", "chain": "ZB", "label": "ZB · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZC", "family": "protein", "chain": "ZC", "label": "ZC · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZD", "family": "protein", "chain": "ZD", "label": "ZD · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZE", "family": "protein", "chain": "ZE", "label": "ZE · Flagellar basal-body rod protein FlgG", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZF", "family": "protein", "chain": "ZF", "label": "ZF · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZG", "family": "protein", "chain": "ZG", "label": "ZG · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZH", "family": "protein", "chain": "ZH", "label": "ZH · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZI", "family": "protein", "chain": "ZI", "label": "ZI · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZJ", "family": "protein", "chain": "ZJ", "label": "ZJ · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZK", "family": "protein", "chain": "ZK", "label": "ZK · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZL", "family": "protein", "chain": "ZL", "label": "ZL · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZM", "family": "protein", "chain": "ZM", "label": "ZM · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZN", "family": "protein", "chain": "ZN", "label": "ZN · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZO", "family": "protein", "chain": "ZO", "label": "ZO · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZP", "family": "protein", "chain": "ZP", "label": "ZP · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZQ", "family": "protein", "chain": "ZQ", "label": "ZQ · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZR", "family": "protein", "chain": "ZR", "label": "ZR · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZS", "family": "protein", "chain": "ZS", "label": "ZS · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZT", "family": "protein", "chain": "ZT", "label": "ZT · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZU", "family": "protein", "chain": "ZU", "label": "ZU · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZV", "family": "protein", "chain": "ZV", "label": "ZV · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZW", "family": "protein", "chain": "ZW", "label": "ZW · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZX", "family": "protein", "chain": "ZX", "label": "ZX · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZY", "family": "protein", "chain": "ZY", "label": "ZY · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~ZZ", "family": "protein", "chain": "ZZ", "label": "ZZ · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Za", "family": "protein", "chain": "Za", "label": "Za · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Zb", "family": "protein", "chain": "Zb", "label": "Zb · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Zc", "family": "protein", "chain": "Zc", "label": "Zc · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Zd", "family": "protein", "chain": "Zd", "label": "Zd · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Ze", "family": "protein", "chain": "Ze", "label": "Ze · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Zf", "family": "protein", "chain": "Zf", "label": "Zf · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Zg", "family": "protein", "chain": "Zg", "label": "Zg · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~Zh", "family": "protein", "chain": "Zh", "label": "Zh · Flagellar hook protein FlgE", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~a", "family": "protein", "chain": "a", "label": "a · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~b", "family": "protein", "chain": "b", "label": "b · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~c", "family": "protein", "chain": "c", "label": "c · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~d", "family": "protein", "chain": "d", "label": "d · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~e", "family": "protein", "chain": "e", "label": "e · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~f", "family": "protein", "chain": "f", "label": "f · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~g", "family": "protein", "chain": "g", "label": "g · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~h", "family": "protein", "chain": "h", "label": "h · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~i", "family": "protein", "chain": "i", "label": "i · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~j", "family": "protein", "chain": "j", "label": "j · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~k", "family": "protein", "chain": "k", "label": "k · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~l", "family": "protein", "chain": "l", "label": "l · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~m", "family": "protein", "chain": "m", "label": "m · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~n", "family": "protein", "chain": "n", "label": "n · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~o", "family": "protein", "chain": "o", "label": "o · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~p", "family": "protein", "chain": "p", "label": "p · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~q", "family": "protein", "chain": "q", "label": "q · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~r", "family": "protein", "chain": "r", "label": "r · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~s", "family": "protein", "chain": "s", "label": "s · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~t", "family": "protein", "chain": "t", "label": "t · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~u", "family": "protein", "chain": "u", "label": "u · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~v", "family": "protein", "chain": "v", "label": "v · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~w", "family": "protein", "chain": "w", "label": "w · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~x", "family": "protein", "chain": "x", "label": "x · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~y", "family": "protein", "chain": "y", "label": "y · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}, {"key": "protein~z", "family": "protein", "chain": "z", "label": "z · Flagellar P-ring protein", "esp_scale_kt": 26.136384707294756, "esp_min_kt": -447.07079037273616, "esp_max_kt": 348.25374306675724}], "reps": ["cartoon", "bs", "surf", "esp"]}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+function orienterSelonSesAxes(root, garder = () => true, coteDeLaCavite = null) {
+  root.updateMatrixWorld(true);
+  let total = 0;
+  root.traverse(o => { if (o.isMesh && garder(o) && o.geometry.attributes.position) total += o.geometry.attributes.position.count; });
+  const pas = Math.max(1, Math.floor(total / 200000));
+  const p = new THREE.Vector3(), m = new THREE.Vector3(), s = [0, 0, 0, 0, 0, 0];
+  let n = 0;
+  root.traverse(o => {
+    const pos = o.isMesh && garder(o) && o.geometry.attributes.position;
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i += pas) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      m.add(p); n++;
+      s[0] += p.x * p.x; s[1] += p.y * p.y; s[2] += p.z * p.z;
+      s[3] += p.x * p.y; s[4] += p.x * p.z; s[5] += p.y * p.z;
+    }
+  });
+  if (n < 3) return;
+  m.divideScalar(n);
+  const C = new THREE.Matrix3().set(
+    s[0] / n - m.x * m.x, s[3] / n - m.x * m.y, s[4] / n - m.x * m.z,
+    s[3] / n - m.x * m.y, s[1] / n - m.y * m.y, s[5] / n - m.y * m.z,
+    s[4] / n - m.x * m.z, s[5] / n - m.y * m.z, s[2] / n - m.z * m.z);
+  const trace = C.elements[0] + C.elements[4] + C.elements[8];
+  if (!(trace > 0)) return;
+  const puissance = (M, v) => { for (let k = 0; k < 100; k++) v.applyMatrix3(M).normalize(); return v; };
+  const signeFixe = v => {
+    const a = [v.x, v.y, v.z], i = a.map(Math.abs).indexOf(Math.max(...a.map(Math.abs)));
+    return a[i] < 0 ? v.negate() : v;
+  };
+  const long = signeFixe(puissance(C, new THREE.Vector3(1, 0.7, 0.3).normalize()));
+  // le plus court : le plus long de (trace·I − C), dont les valeurs propres sont trace − λ
+  const D = C.clone().multiplyScalar(-1);
+  D.elements[0] += trace; D.elements[4] += trace; D.elements[8] += trace;
+  const court = puissance(D, new THREE.Vector3(0.3, 0.7, 1).normalize());
+  signeFixe(court.sub(long.clone().multiplyScalar(court.dot(long))).normalize());
+  if (coteDeLaCavite && court.dot(coteDeLaCavite) < 0) court.negate();
+  const moyen = new THREE.Vector3().crossVectors(long, court);      // X = Y × Z
+  const base = new THREE.Matrix4().makeBasis(moyen, long, court);   // X→moyen, Y→long, Z→court
+  root.quaternion.premultiply(new THREE.Quaternion().setFromRotationMatrix(base).invert());
+  root.updateMatrixWorld(true);
+}
+function lisserCeQuiNAPasDeNormales(root) {
+  root.traverse(o => {
+    if (!o.isMesh || o.geometry.attributes.normal) return;
+    o.geometry.computeVertexNormals();
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      if (m && m.flatShading) { m.flatShading = false; m.needsUpdate = true; }
+    });
+  });
+}
+function nomBrut(o, gltf) {
+  const parser = gltf && gltf.parser;
+  if (!parser || !parser.associations || !parser.json) return null;
+  let assoc = parser.associations.get(o);
+  if (assoc && typeof assoc.nodes !== 'number' && typeof assoc.primitives === 'number' && o.parent) {
+    const groupe = parser.associations.get(o.parent);
+    if (groupe && groupe.meshes === assoc.meshes) assoc = groupe;
+  }
+  if (!assoc || typeof assoc.nodes !== 'number') return null;
+  const noeud = parser.json.nodes[assoc.nodes];
+  return noeud && typeof noeud.name === 'string' ? noeud.name : null;
+}
+// Le GLSL de chaque genre : ses déclarations, la position du sommet (dans le repère de la vue),
+// et l'impact du rayon de vue (l'œil à l'origine, direction impDir) — impPoint, impNormale.
+// En ASCII seulement : c'est du source de shader.
+//  - sphère : le carré, perpendiculaire au regard, est posé DEVANT elle, à r de son centre ; la
+//    silhouette y tient dans un cercle de rayon r·√((d−r)/(d+r)) ≤ r ;
+//  - tige : la boîte ±r autour de l'axe, d'un bout à l'autre. Le cylindre d'axe c = B − A est à
+//    la distance r du rayon O + t·D quand k2·t² + 2·k1·t + k0 = 0 ; s = c·(P − A) situe
+//    l'impact le long de l'axe (0 en A, c·c en B) ; hors de [0, c·c], c'est le bout plat qui
+//    compte, s'il est touché à moins de r de l'axe.
+const IMPOSTEURS = {
+  spheres: {
+    sommet: `attribute vec2 coin;
+attribute float rayon;
+varying vec3 vCentre;
+varying float vRayon;`,
+    projection: `vCentre = ( modelViewMatrix * vec4( transformed, 1.0 ) ).xyz;
+vRayon = rayon * length( modelViewMatrix[ 0 ].xyz );
+vec3 impVersOeil = normalize( - vCentre );
+vec3 impHaut = abs( impVersOeil.y ) < 0.99 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 );
+vec3 impCote = normalize( cross( impHaut, impVersOeil ) );
+vec3 impDessus = cross( impVersOeil, impCote );
+vec4 mvPosition = vec4( vCentre + ( impVersOeil + impCote * coin.x + impDessus * coin.y ) * vRayon, 1.0 );
+gl_Position = projectionMatrix * mvPosition;`,
+    fragment: `varying vec3 vCentre;
+varying float vRayon;`,
+    impact: `float impB = dot( impDir, vCentre );
+float impDisc = impB * impB - dot( vCentre, vCentre ) + vRayon * vRayon;
+if ( impDisc < 0.0 ) discard;
+vec3 impPoint = impDir * ( impB - sqrt( impDisc ) );
+vec3 impNormale = ( impPoint - vCentre ) / vRayon;`,
+  },
+  batons: {
+    sommet: `attribute vec3 coin;
+attribute vec3 fin;
+attribute float rayon;
+varying vec3 vDebut;
+varying vec3 vFin;
+varying float vRayon;`,
+    projection: `vDebut = ( modelViewMatrix * vec4( transformed, 1.0 ) ).xyz;
+vFin = ( modelViewMatrix * vec4( fin, 1.0 ) ).xyz;
+vRayon = rayon * length( modelViewMatrix[ 0 ].xyz );
+float impLongueur = max( length( vFin - vDebut ), 1e-6 );
+vec3 impAxe = ( vFin - vDebut ) / impLongueur;
+vec3 impCote = cross( impAxe, normalize( - ( vDebut + vFin ) ) );
+impCote = length( impCote ) > 1e-4 ? normalize( impCote )
+  : normalize( cross( impAxe, abs( impAxe.x ) < 0.9 ? vec3( 1.0, 0.0, 0.0 ) : vec3( 0.0, 1.0, 0.0 ) ) );
+vec3 impDessus = cross( impAxe, impCote );
+vec4 mvPosition = vec4( vDebut + impAxe * ( coin.z * impLongueur ) + ( impCote * coin.x + impDessus * coin.y ) * vRayon, 1.0 );
+gl_Position = projectionMatrix * mvPosition;`,
+    fragment: `varying vec3 vDebut;
+varying vec3 vFin;
+varying float vRayon;`,
+    impact: `vec3 impC = vFin - vDebut;
+vec3 impOA = - vDebut;
+float impCC = dot( impC, impC );
+float impCD = dot( impC, impDir );
+float impCO = dot( impC, impOA );
+float impK2 = impCC - impCD * impCD;
+float impK1 = impCC * dot( impOA, impDir ) - impCO * impCD;
+float impK0 = impCC * dot( impOA, impOA ) - impCO * impCO - vRayon * vRayon * impCC;
+float impH = impK1 * impK1 - impK2 * impK0;
+if ( impH < 0.0 ) discard;
+impH = sqrt( impH );
+float impT = ( - impK1 - impH ) / impK2;
+float impS = impCO + impT * impCD;
+vec3 impNormale;
+if ( impS > 0.0 && impS < impCC ) {
+  impNormale = ( impOA + impT * impDir - impC * ( impS / impCC ) ) / vRayon;
+} else {
+  impT = ( ( impS < 0.0 ? 0.0 : impCC ) - impCO ) / impCD;
+  if ( abs( impK1 + impK2 * impT ) >= impH ) discard;
+  impNormale = impC * sign( impS ) / sqrt( impCC );
+}
+vec3 impPoint = impDir * impT;`,
+  },
+};
+
+const CARRE = { coins: [-1, -1, 1, -1, 1, 1, -1, 1], taille: 2, indices: [0, 1, 2, 0, 2, 3] };
+const BOITE = {
+  coins: [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1], taille: 3,
+  indices: [0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4,
+            2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6],
+};
+
+// Le métal et la rugosité de la matière glTF de la primitive `o` (1 et 1 quand elle ne les dit
+// pas, la règle de glTF), relus dans le JSON : le chargeur ne les garde pas sur un point ou
+// un trait.
+function matiereDeLaPrimitive(o, gltf) {
+  const parser = gltf && gltf.parser, json = parser && parser.json;
+  const lien = parser && parser.associations && parser.associations.get(o);
+  const maillage = lien && json && json.meshes && json.meshes[lien.meshes];
+  const primitive = maillage && maillage.primitives[lien.primitives];
+  const matiere = primitive && typeof primitive.material === 'number' && json.materials
+    ? json.materials[primitive.material] : null;
+  const pbr = (matiere && matiere.pbrMetallicRoughness) || {};
+  return { metalness: typeof pbr.metallicFactor === 'number' ? pbr.metallicFactor : 1,
+           roughness: typeof pbr.roughnessFactor === 'number' ? pbr.roughnessFactor : 1 };
+}
+
+function materiauDesImposteurs(genre, matiere) {
+  const s = IMPOSTEURS[genre];
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: matiere.metalness,
+                                             roughness: matiere.roughness });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + s.sommet)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 0.0, 1.0 );')
+      .replace('#include <project_vertex>', s.projection);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform mat4 projectionMatrix;\n' + s.fragment)
+      .replace('#include <clipping_planes_fragment>',
+        'vec3 impDir = normalize( - vViewPosition );\n' + s.impact
+        + '\nvec4 impClip = projectionMatrix * vec4( impPoint, 1.0 );'
+        + '\ngl_FragDepth = 0.5 * impClip.z / impClip.w + 0.5;'
+        + '\nvec3 vViewPosition = - impPoint;'
+        + '\n#include <clipping_planes_fragment>')
+      .replace('#include <normal_fragment_begin>',
+        'float faceDirection = 1.0;\nvec3 normal = normalize( impNormale );\nvec3 nonPerturbedNormal = normal;');
+  };
+  m.customProgramCacheKey = () => 'feschlab3d-imposteurs-' + genre;
+  return m;
+}
+
+// Les sommets d'un attribut du GLB, à plat (un attribut entrelacé est recopié).
+function aPlat(a) { return a.isInterleavedBufferAttribute ? a.clone() : a; }
+
+function geometrieDesImposteurs(source, genre) {
+  const g = new THREE.InstancedBufferGeometry();
+  const forme = genre === 'spheres' ? CARRE : BOITE;
+  g.setIndex(forme.indices);
+  g.setAttribute('coin', new THREE.Float32BufferAttribute(forme.coins, forme.taille));
+  const pos = aPlat(source.attributes.position), col = aPlat(source.attributes.color),
+    ray = aPlat(source.attributes._radius);
+  if (genre === 'spheres') {
+    g.setAttribute('position', new THREE.InstancedBufferAttribute(pos.array, 3));
+    g.setAttribute('color', new THREE.InstancedBufferAttribute(col.array, col.itemSize, col.normalized));
+    g.setAttribute('rayon', new THREE.InstancedBufferAttribute(ray.array, 1));
+    g.instanceCount = pos.count;
+  } else {
+    // Deux sommets par tige : chaque tableau devient une instance par PAIRE de sommets.
+    const bouts = new THREE.InstancedInterleavedBuffer(pos.array, 6, 1);
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(bouts, 3, 0));
+    g.setAttribute('fin', new THREE.InterleavedBufferAttribute(bouts, 3, 3));
+    g.setAttribute('color', new THREE.InterleavedBufferAttribute(
+      new THREE.InstancedInterleavedBuffer(col.array, 2 * col.itemSize, 1), col.itemSize, 0, col.normalized));
+    g.setAttribute('rayon', new THREE.InterleavedBufferAttribute(
+      new THREE.InstancedInterleavedBuffer(ray.array, 2, 1), 1, 0));
+    g.instanceCount = pos.count / 2;
+  }
+  // Les bornes du GLB (min/max de POSITION, tous les sommets), élargies du plus grand rayon.
+  let marge = 0;
+  for (let i = 0; i < ray.count; i++) marge = Math.max(marge, ray.getX(i));
+  if (!source.boundingBox) source.computeBoundingBox();
+  if (!source.boundingSphere) source.computeBoundingSphere();
+  g.boundingBox = source.boundingBox.clone().expandByScalar(marge);
+  g.boundingSphere = source.boundingSphere.clone();
+  g.boundingSphere.radius += marge;
+  return g;
+}
+
+// Chaque primitive marquée devient son imposteur, à la même place de la scène et sous la même
+// association du chargeur (`nomBrut` le range dans son calque comme le maillé). Rend le nombre
+// de primitives remplacées.
+function poserLesImposteurs(root, gltf) {
+  const marquees = [];
+  root.traverse(o => {
+    const marque = o.geometry && o.geometry.userData && o.geometry.userData.feschlab3d;
+    const genre = marque && marque.imposteurs;
+    if ((o.isPoints && genre === 'spheres') || (o.isLineSegments && genre === 'batons')) marquees.push([o, genre]);
+  });
+  const materiaux = {};
+  for (const [o, genre] of marquees) {
+    const matiere = matiereDeLaPrimitive(o, gltf);
+    const cle = genre + ':' + matiere.metalness + ':' + matiere.roughness;
+    materiaux[cle] = materiaux[cle] || materiauDesImposteurs(genre, matiere);
+    const m = new THREE.Mesh(geometrieDesImposteurs(o.geometry, genre), materiaux[cle]);
+    m.name = o.name;
+    m.userData = o.userData;
+    m.visible = o.visible;
+    m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
+    const lien = gltf && gltf.parser && gltf.parser.associations && gltf.parser.associations.get(o);
+    if (lien) gltf.parser.associations.set(m, lien);
+    const parent = o.parent;
+    parent.remove(o);
+    parent.add(m);
+    o.geometry.dispose();
+  }
+  return marquees.length;
+}
+
+// L'adresse du modèle et son sidecar viennent du bloc de données : des DONNÉES, jamais du code.
+// Lues SANS HÉRITAGE (`_en_bloc_de_donnees`) : chaque objet du bloc est sans prototype, si bien
+// qu'une clé venue des données — « constructor », « __proto__ » — n'y lit jamais Object.prototype.
+const DONNEES = JSON.parse(document.getElementById('donnees').textContent, (cle, v) =>
+  (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign(Object.create(null), v) : v);
+const SPEC = DONNEES.spec;
+const FAM_FR = { __proto__: null, protein:'Protéine', rna:'ARN', dna:'ADN', sugar:'Glycane',
+  ligand:'Ligand', cofactor:'Cofacteur', ion:'Ion', lipid:'Lipide', other:'Autre' };
+const REP_FR = { __proto__: null, cartoon:'Ruban', bs:'Ball-and-stick', surf:'Surface colorée', esp:'Surface électrostatique' };
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.LinearToneMapping;
+renderer.toneMappingExposure = 1.25;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8c8c8c);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd0d0d0, 0.95));
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+
+const camera = new THREE.PerspectiveCamera(45, stage.clientWidth / stage.clientHeight, 0.1, 100000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.5;
+
+const draco = new DRACOLoader();
+draco.setDecoderPath('draco/');            // servi par la page ; chargé pour un modèle Draco seulement
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+
+// --- état ---
+const meshes = [];                       // {o, rep, group}
+// Chaque table indexée par une donnée (un nom du GLB, une clé ou une famille du sidecar) est
+// SANS HÉRITAGE, comme les données elles-mêmes : `fams['__proto__']` ou `byGroup['toString']`
+// n'existent que si on les y a posés. *Jusqu'au 07/12, une famille « __proto__ » trouvait
+// Object.prototype, son `.push` n'existait pas, et le panneau des chaînes ne se bâtissait jamais.*
+const byGroup = Object.create(null);     // group -> [meshes]
+const surfaceMaterials = new Set();
+// STRUCTURE (ruban XOR ball-and-stick XOR rien) et SURFACES (à part, surf XOR esp) : deux
+// familles indépendantes. On peut donc voir le ruban seul, ou le ruban + une surface, etc.
+let structMode = 'none';                 // 'none' | 'cartoon' | 'bs'
+let surfaceMode = 'surf';                // 'none' | 'surf' | 'esp'
+const chainEnabled = Object.create(null); // group -> bool
+let fitState = null;
+
+// `{rep, group, partenaire}` — `model.parse_node_name` et `model.partenaire_du_noeud` du
+// visualiseur, sur le nom du FICHIER (`nomBrut`). Le suffixe de duplication (`.001`) tombe du
+// calque comme du partenaire. Le PARTENAIRE est le second calque qu'un nœud nomme après son
+// `__` : une liaison au métal entre deux calques, `bs~protein~B__ion~A`, est du ball-and-stick
+// de `protein~B` qui ne se montre que si `ion~A` montre ses atomes (JP, 12/12) ; une liaison
+// covalente entre deux calques, `bs~protein~L__protein~H` (le pont disulfure d'une thrombine),
+// de même. Les suffixes anonymes (`__g0`, `__e3`, `__b03`) n'ont pas de `~` ; un nœud hors
+// schéma est rejeté.
+function parseName(name) {
+  const s = String(name);
+  const us = s.lastIndexOf('__');
+  const base = (us >= 0 ? s.slice(0, us) : s).replace(/\.\d+$/, '');
+  const t = base.split('~');
+  if (t.length < 3) return null;
+  const suffixe = us >= 0 ? s.slice(us + 2).replace(/\.\d+$/, '') : '';
+  const jetons = suffixe.split('~');
+  const partenaire = (jetons.length === 2 && jetons[0] && jetons[1]) ? suffixe : null;
+  return { rep: t[0], group: t[1] + '~' + t[2], partenaire };
+}
+
+// Un maillage du GLB rangé dans son calque, avec son partenaire — d'après `nom`, le nom du
+// FICHIER (`nomBrut`). Un maillage qu'on ne sait pas nommer, ou hors schéma, n'est rangé nulle
+// part : il reste visible, comme un nœud brut au Viewer.
+function ranger(o, nom) {
+  const p = nom === null ? null : parseName(nom);
+  if (!p) return;
+  const rec = { o, rep: p.rep, group: p.group, partenaire: p.partenaire };
+  meshes.push(rec);
+  (byGroup[p.group] = byGroup[p.group] || []).push(rec);
+  if (chainEnabled[p.group] === undefined) chainEnabled[p.group] = true;
+  if (p.rep === 'surf' || p.rep === 'esp') {
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(mm => mm && surfaceMaterials.add(mm));
+  }
+}
+
+function fit(root) {
+  const box = new THREE.Box3().setFromObject(root, true);   // sommet par sommet : le modèle est tourné
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.length() * 0.5, 1e-3);
+  const dist = radius / Math.sin((camera.fov * Math.PI / 180) / 2) * 1.15;
+  controls.target.copy(center);
+  camera.position.set(center.x, center.y, center.z + dist);
+  camera.near = dist / 200; camera.far = dist * 20; camera.updateProjectionMatrix();
+  controls.update();
+  fitState = { center: center.clone(), dist };
+}
+
+// --- INTERACTIONS : une TROISIÈME famille, indépendante de STRUCTURE et de SURFACES ---
+//
+// 🔴 CE QUI ÉTAIT ÉCRIT ICI, ET CE QUE ÇA COÛTAIT (fermé le 17/09/2026).
+// Depuis que le chemin modulaire pose les liaisons hydrogène d'appariement d'un brin
+// d'acide nucléique, un `*_modular.glb` d'ADN porte un nœud `as~inter{type}~0`. Cette
+// page le CHARGEAIT (il passe `parseName` : rep « as », calque « interhbond~0 ») puis le
+// laissait INVISIBLE POUR TOUJOURS — la chaîne de `applyVisibility` finissait en
+// `: false`. Il n'apparaissait ni dans `SPEC.reps` ni dans `SPEC.chains` : pas un calque
+// fantôme, une couche MUETTE, chargée à chaque visite et jamais montrable.
+//
+// **Les données étaient déjà là.** Le sidecar modulaire porte `interactions`,
+// `interaction_counts` et `interaction_style` depuis que la fonction
+// `interaction_sidecar_fields` existe (`bridge/active_site_web.py`) — le gabarit du SITE
+// ACTIF les lit, celui-ci les ignorait. *La couche, ses couleurs et ses comptes voyageaient
+// jusqu'à la page ; seule la case manquait.*
+//
+// ⚠ ET LA LISTE DES CASES SE CONSTRUIT SUR LE GLB, PAS SUR LE STYLE. *Bâtir sur
+// `SPEC.interaction_style` rendrait muette toute couche d'un type que le style ne décrit
+// pas — un sidecar plus ancien, un type ajouté en amont : exactement le défaut qu'on
+// ferme, réinstallé un étage plus haut.* **Une couche présente dans le modèle reçoit sa
+// case, même quand on ne sait la nommer que par sa propre clé.**
+const INTER_REP = 'as';                  // la rep des nœuds `as~inter{type}~0`
+const interOn = Object.create(null);     // type d'interaction -> bool
+
+function interTypeOf(group) {
+  const m = /^inter(.+?)~/.exec(String(group));
+  return m ? m[1] : null;
+}
+
+// 🔴 LA RÈGLE EST DE CHIMIE, ET C'EST JP QUI L'A DITE DEVANT L'ÉCRAN (15/09).
+// « elles ne doivent apparaître qu'en ball and stick, pas en ruban […] l'affichage est
+// moche. » **Et la raison n'est pas le goût : une liaison hydrogène relie deux ATOMES, et
+// le ruban n'en montre aucun** — il trace le squelette du polymère, les bases n'y figurent
+// pas. Des tirets partant d'atomes invisibles pour rejoindre d'autres atomes invisibles
+// flottent à côté d'un tube.
+// *Le visualiseur Qt porte cette condition depuis ce jour-là* (aujourd'hui `model.
+// du_ball_and_stick_est_montre`) ; **la page web ne l'avait pas, et l'y avoir oubliée
+// aurait rouvert sur le web le défaut fermé sur le bureau.**
+// ⚠ Elle ne suit toujours PAS les chaînes — la couche en relie deux, elle n'appartient à
+// aucune : `interhbond~0` n'est dans aucune case de chaîne, donc `chainEnabled` le laisse
+// à `true`. C'est la même décision que côté Qt, écrite là-bas dans `ne_couvre_pas`.
+// 🔴 ET C'EST UN POLYMÈRE QUI DOIT MONTRER SES ATOMES (JP, 09/12 — `model.FAMILLES_POLYMERES`,
+// reconnu à sa famille, premier mot de la clé du calque) : un ligand resté en billes sous un ADN
+// en ruban n'allume pas les tirets. *Cette page lisait le seul bouton « ball-and-stick ».*
+const FAMILLES_POLYMERES = new Set(['protein', 'dna', 'rna']);
+function duBallAndStickEstMontre() {
+  return Object.keys(byGroup).some(g => FAMILLES_POLYMERES.has(g.split('~')[0])
+    && calqueMontreSesAtomes(g));
+}
+
+// La représentation de STRUCTURE que montre un calque — le `chain_rep` du visualiseur, que son
+// bouton d'ensemble écrit par `model.rep_d_ensemble_du_calque` : celle du bouton si le calque la
+// possède, sinon la sienne par défaut (`rep_par_defaut_du_calque` : le ruban, sinon les
+// billes) ; « aucune » éteint tout. **Aucun calque ne disparaît parce qu'on lui demande ce qu'il
+// n'a pas** : le ligand 0G7 de 1HUT garde ses billes en ruban (JP, 14/10), et une chaîne dont le
+// ball-and-stick a échoué garde son ruban en « Ball-and-stick » — la page l'effaçait, le Viewer
+// le lui laissait (relecture du 12/12).
+function structureDuCalque(group) {
+  const possede = rep => (byGroup[group] || []).some(x => x.rep === rep);
+  if (structMode === 'none' || possede(structMode)) return structMode;
+  return possede('cartoon') ? 'cartoon' : possede('bs') ? 'bs' : 'none';
+}
+
+// Ce calque montre-t-il ses ATOMES ? — `model.calque_montre_ses_atomes` : un maillage `bs`, la
+// structure en `bs`, la case cochée. Une définition, deux lecteurs : la couche d'interaction et
+// le partenaire d'une liaison entre deux calques.
+function calqueMontreSesAtomes(group) {
+  return (byGroup[group] || []).some(x => x.rep === 'bs') && structureDuCalque(group) === 'bs'
+    && chainEnabled[group] !== false;
+}
+
+// `model.partenaire_montre` : sans partenaire, ou pour un partenaire absent du modèle, rien
+// n'est caché.
+function partenaireMontre(partenaire) {
+  return partenaire == null || !byGroup[partenaire] || calqueMontreSesAtomes(partenaire);
+}
+
+function applyVisibility() {
+  const atomes = duBallAndStickEstMontre();   // calculé UNE fois par passe
+  for (const m of meshes) {
+    const rep = m.rep;
+    const repOn = (rep === 'cartoon' || rep === 'bs') ? (rep === structureDuCalque(m.group))
+      : (rep === 'surf') ? (surfaceMode === 'surf')
+      : (rep === 'esp') ? (surfaceMode === 'esp')
+      : (rep === INTER_REP) ? (interOn[interTypeOf(m.group)] === true && atomes) : false;
+    // Une liaison entre deux calques — au métal, covalente — suit le sien ET ne se montre que si
+    // le calque qu'elle nomme montre ses atomes (JP, 12/12).
+    m.o.visible = repOn && (chainEnabled[m.group] !== false) && partenaireMontre(m.partenaire);
+  }
+}
+
+function buildInteractions() {
+  const style = SPEC.interaction_style || {};
+  const counts = SPEC.interaction_counts || {};
+  const inter = SPEC.interactions || [];
+  // Les types RÉELLEMENT présents dans le modèle, dans l'ordre du style quand il les
+  // connaît, puis les inconnus — pour que l'ordre des cases soit stable d'un modèle à
+  // l'autre et n'épouse pas l'ordre des nœuds du GLB.
+  const presents = [];
+  for (const g of Object.keys(byGroup)) {
+    const t = interTypeOf(g);
+    if (t && presents.indexOf(t) < 0) presents.push(t);
+  }
+  if (!presents.length) return;
+  const connus = Object.keys(style).filter(t => presents.indexOf(t) >= 0);
+  const ordre = connus.concat(presents.filter(t => connus.indexOf(t) < 0).sort());
+
+  document.getElementById('interSec').hidden = false;
+  const box = document.getElementById('interactions');
+  // La condition, écrite une fois sous le titre plutôt que devinée case par case. *Sans
+  // elle, l'élève en ruban coche et ne voit rien apparaître : l'interface lui enseignerait
+  // que la case est cassée, là où c'est le ruban qui ne montre pas d'atomes.*
+  const note = document.createElement('div');
+  note.className = 'interhint';
+  note.textContent = 'Visibles en ball-and-stick : une liaison relie deux atomes, '
+    + 'et le ruban ne montre aucun atome.';
+  box.appendChild(note);
+  ordre.forEach(type => {
+    const st = style[type] || {};
+    // Le compte : celui du sidecar s'il l'a écrit, sinon recompté sur la liste, sinon
+    // AUCUN. *Écrire « (0) » quand personne n'a compté ferait lire un zéro à l'élève là
+    // où la vérité est « on ne l'a pas mesuré » — le défaut que
+    // `test_la_page_web_ne_confond_pas_zero_et_absence` garde sur la page du site actif.*
+    let n = Number.isFinite(counts[type]) ? counts[type]
+      : (inter.length ? inter.reduce((a, it) => a + (it.type === type ? 1 : 0), 0) : null);
+    interOn[type] = true;
+    const row = document.createElement('label'); row.className = 'chain';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.addEventListener('change', () => { interOn[type] = cb.checked; applyVisibility(); });
+    // `backgroundColor`, pas `background` : une couleur venue du sidecar reste une couleur —
+    // le raccourci `background` accepterait `url(…)`, et la page irait la chercher.
+    const sw = document.createElement('span'); sw.className = 'swatch';
+    sw.style.backgroundColor = st.color || '#cfc7bb';
+    row.appendChild(cb); row.appendChild(sw);
+    row.appendChild(document.createTextNode(
+      ' ' + (st.label || type) + (n === null ? '' : ' (' + n + ')')));
+    box.appendChild(row);
+  });
+}
+
+function setOpacity(v) {
+  // depthWrite TOUJOURS actif, même en translucide : chaque pixel ne garde QUE la
+  // nappe la plus proche à l'opacité voulue → opacité UNIFORME, indépendante de
+  // l'angle de vue et du nombre de chaînes recouvertes. Sans ça (depthWrite off),
+  // le blending accumule toutes les nappes traversées : la face regardée de front
+  // paraît quasi transparente, les bords/recouvrements paraissent denses, et « le
+  // voile revient » quand on tourne (effet bulle de savon, non naturel).
+  // Le ball-and-stick reste visible AU TRAVERS : il est opaque, donc dessiné à la
+  // passe opaque AVANT la surface, qui se blende par-dessus.
+  // DoubleSide : évite qu'un enroulement inversé rende une chaîne invisible.
+  surfaceMaterials.forEach(mat => {
+    mat.transparent = v < 0.999;
+    mat.opacity = v;
+    mat.depthWrite = true;
+    mat.side = THREE.DoubleSide;
+    mat.needsUpdate = true;
+  });
+}
+
+loader.load(DONNEES.modele, (gltf) => {
+  const root = gltf.scene;
+  scene.add(root);
+  lisserCeQuiNAPasDeNormales(root);
+  poserLesImposteurs(root, gltf);
+  orienterSelonSesAxes(root);
+  root.traverse(o => { if (o.isMesh) ranger(o, nomBrut(o, gltf)); });
+  fit(root);
+  buildReps();
+  buildInteractions();
+  buildChains();
+  setOpacity(document.getElementById('opacity').value / 100);
+  applyVisibility();
+  document.getElementById('loading').remove();
+}, (xhr) => {
+  if (xhr && xhr.lengthComputable) {
+    const mb = (xhr.loaded / 1048576).toFixed(0), tot = (xhr.total / 1048576).toFixed(0);
+    document.getElementById('loading').textContent = `Chargement… ${mb}/${tot} Mo`;
+  }
+}, (err) => {
+  const el = document.getElementById('loading');
+  let d = err && (err.message || (err.target && ('HTTP ' + err.target.status)) || err.type);
+  el.textContent = 'Erreur de chargement : ' + (d || String(err));   // du texte, jamais du HTML
+});
+
+const STRUCT_REPS = new Set(['cartoon', 'bs']);   // STRUCTURE : une seule à la fois
+function buildReps() {
+  const present = new Set(SPEC.reps || []);
+  // ne montrer que les représentations réellement présentes ; ordre : ruban, ball-and-stick,
+  // puis les surfaces (à part).
+  const order = ['cartoon', 'bs', 'surf', 'esp'].filter(r => present.has(r));
+  const box = document.getElementById('reps');
+  if (!present.has('surf') && surfaceMode === 'surf') surfaceMode = present.has('esp') ? 'esp' : 'none';
+  // défaut de STRUCTURE : ruban si présent, sinon ball-and-stick, sinon rien. Si une structure
+  // existe, on n'allume PAS la surface d'emblée (sinon elle cache la structure — le piège connu).
+  if (present.has('cartoon')) structMode = 'cartoon';
+  else if (present.has('bs')) structMode = 'bs';
+  if (STRUCT_REPS.has(structMode) && surfaceMode === 'surf') surfaceMode = 'none';
+
+  const btns = {};
+  order.forEach(rep => {
+    const b = document.createElement('button');
+    b.className = 'repbtn';
+    b.textContent = REP_FR[rep] || rep;
+    b.addEventListener('click', () => {
+      if (STRUCT_REPS.has(rep)) structMode = (structMode === rep) ? 'none' : rep;   // ruban XOR bs
+      else surfaceMode = (surfaceMode === rep) ? 'none' : rep;                       // surf XOR esp
+      refreshRepBtns();
+      applyVisibility();
+    });
+    box.appendChild(b);
+    btns[rep] = b;
+  });
+  function refreshRepBtns() {
+    order.forEach(rep => {
+      const on = STRUCT_REPS.has(rep) ? (structMode === rep) : (surfaceMode === rep);
+      btns[rep].classList.toggle('on', on);
+    });
+  }
+  window.__refreshRepBtns = refreshRepBtns;
+  refreshRepBtns();
+}
+
+function buildChains() {
+  const wrap = document.getElementById('chainsWrap');
+  const chains = (SPEC.chains || []).filter(c => byGroup[c.key]);
+  const fams = Object.create(null);
+  chains.forEach(c => (fams[c.family] = fams[c.family] || []).push(c));
+  const boxes = Object.create(null);                      // group -> checkbox
+  Object.keys(fams).sort().forEach(fam => {
+    const famDiv = document.createElement('div'); famDiv.className = 'fam';
+    const head = document.createElement('div'); head.className = 'famhead';
+    const hc = document.createElement('input'); hc.type = 'checkbox'; hc.checked = true;
+    const title = document.createElement('span');
+    title.textContent = (FAM_FR[fam] || fam);
+    const cnt = document.createElement('span'); cnt.className = 'cnt';
+    cnt.textContent = ' (' + fams[fam].length + ')';
+    head.appendChild(hc); head.appendChild(title); head.appendChild(cnt);
+    hc.addEventListener('change', () => {
+      fams[fam].forEach(c => { chainEnabled[c.key] = hc.checked;
+        if (boxes[c.key]) boxes[c.key].checked = hc.checked; });
+      applyVisibility();
+    });
+    famDiv.appendChild(head);
+    fams[fam].sort((a, b) => String(a.chain).localeCompare(String(b.chain))).forEach(c => {
+      const row = document.createElement('label'); row.className = 'chain';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+      cb.addEventListener('change', () => { chainEnabled[c.key] = cb.checked; applyVisibility(); });
+      boxes[c.key] = cb;
+      row.appendChild(cb);
+      row.appendChild(document.createTextNode(' ' + (c.label || c.chain)));
+      famDiv.appendChild(row);
+    });
+    wrap.appendChild(famDiv);
+  });
+  window.__setAllChains = (on) => {
+    (SPEC.chains || []).forEach(c => { chainEnabled[c.key] = on;
+      if (boxes[c.key]) boxes[c.key].checked = on; });
+    document.querySelectorAll('.famhead input').forEach(x => x.checked = on);
+    applyVisibility();
+  };
+}
+
+document.getElementById('showAll').addEventListener('click', () => window.__setAllChains && window.__setAllChains(true));
+document.getElementById('hideAll').addEventListener('click', () => window.__setAllChains && window.__setAllChains(false));
+document.getElementById('rot').addEventListener('change', e => controls.autoRotate = e.target.checked);
+document.getElementById('speed').addEventListener('input', e => controls.autoRotateSpeed = e.target.value / 10);
+document.getElementById('opacity').addEventListener('input', e => setOpacity(e.target.value / 100));
+document.getElementById('reset').addEventListener('click', () => {
+  if (fitState) { controls.target.copy(fitState.center);
+    camera.position.set(fitState.center.x, fitState.center.y, fitState.center.z + fitState.dist);
+    controls.update(); }
+});
+addEventListener('resize', () => {
+  camera.aspect = stage.clientWidth / stage.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(stage.clientWidth, stage.clientHeight);
+});
+(function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>
